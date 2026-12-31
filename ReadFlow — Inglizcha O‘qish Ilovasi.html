@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReadFlow — Inglizcha O‘qish Ilovasi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ======================================================================
+       Design Tokens & Themes (Light / Sepia / Dark)
+       ====================================================================== */
+    :root,
+    html[data-theme="light"] {
+      --bg: #f6f4ef;
+      --surface: #ffffff;
+      --subtle: #efece5;
+      --text: #1c1917;
+      --muted: #78716c;
+      --border: #e5e0d5;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-text: #1d4ed8;
+      --saved: #15803d;
+      --saved-bg: #dcfce7;
+      --shadow-card: 0 6px 24px rgba(28, 25, 23, 0.04);
+      --shadow-pop: 0 14px 36px rgba(28, 25, 23, 0.14);
+    }
+
+    html[data-theme="sepia"] {
+      --bg: #f1e7d0;
+      --surface: #faf3e3;
+      --subtle: #e7dac0;
+      --text: #3a2e1f;
+      --muted: #7a654d;
+      --border: #dac9a8;
+      --accent: #9a5b13;
+      --accent-hover: #7c490f;
+      --accent-soft: #f2e2c6;
+      --accent-text: #854d0e;
+      --saved: #166534;
+      --saved-bg: #dcecd8;
+      --shadow-card: 0 6px 24px rgba(58, 46, 31, 0.06);
+      --shadow-pop: 0 14px 36px rgba(58, 46, 31, 0.18);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0f1115;
+      --surface: #181b21;
+      --subtle: #232730;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #2a303c;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: #1e293b;
+      --accent-text: #60a5fa;
+      --saved: #4ade80;
+      --saved-bg: rgba(34, 197, 94, 0.16);
+      --shadow-card: 0 8px 28px rgba(0, 0, 0, 0.25);
+      --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .surface { background-color: var(--surface); color: var(--text); }
+    .subtle { background-color: var(--subtle); }
+    .border-theme { border-color: var(--border); }
+    .muted { color: var(--muted); }
+    .accent-bg { background-color: var(--accent); color: #ffffff; }
+    .accent-bg:hover { background-color: var(--accent-hover); }
+    .accent-text { color: var(--accent-text); }
+    .card-shadow { box-shadow: var(--shadow-card); }
+    .font-serif-reader { font-family: Georgia, "Times New Roman", Cambria, serif; }
+
+    /* Clickable Words */
+    .word-token {
+      display: inline;
+      cursor: pointer;
+      border-radius: 5px;
+      padding: 1px 2px;
+      margin: 0 -1px;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .word-token:hover {
+      background-color: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .word-token.saved-word {
+      background-color: var(--saved-bg);
+      color: var(--saved);
+      font-weight: 500;
+    }
+
+    .word-token.active-word {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    /* Inline Floating Popover */
+    #popover {
+      position: fixed;
+      z-index: 100;
+      min-width: 225px;
+      max-width: min(300px, calc(100vw - 24px));
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-pop);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(4px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    #popover.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    /* Loading Spinner */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.65s linear infinite;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Form Controls */
+    .input-theme {
+      background-color: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input-theme:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
+
+    .theme-btn.active-theme {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background-color: #111827;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- STICKY HEADER (Mobile-First 2-Row / Desktop 1-Row) -->
+  <header class="sticky top-0 z-30 surface border-b border-theme">
+    <div class="max-w-3xl mx-auto px-3 sm:px-6 py-2.5 sm:py-0 sm:h-14 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+      <!-- Logo -->
+      <div class="flex items-center gap-2 shrink-0 order-1">
+        <div class="w-8 h-8 rounded-xl accent-bg flex items-center justify-center font-bold text-sm shadow-sm">
+          R
+        </div>
+        <span class="font-bold text-base tracking-tight">ReadFlow</span>
+      </div>
+
+      <!-- UZ | ENG Language Switcher -->
+      <div class="flex items-center p-0.5 rounded-xl subtle shrink-0 order-2 sm:order-3" role="group" aria-label="Language switcher">
+        <button id="lang-uz" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition surface card-shadow">UZ</button>
+        <button id="lang-en" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition muted">ENG</button>
+      </div>
+
+      <!-- Top-Level Navigation Tabs (Full width on mobile, centered inline on desktop) -->
+      <nav class="w-full sm:w-auto order-3 sm:order-2 grid grid-cols-3 sm:flex items-center gap-1 p-1 rounded-xl subtle">
+        <button id="nav-read" type="button" class="px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition surface card-shadow text-center">
+          O‘qish
+        </button>
+        <button id="nav-saved" type="button" class="px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition muted flex items-center justify-center gap-1.5 min-w-0">
+          <span id="nav-saved-label" class="truncate">Saqlangan so‘zlar</span>
+          <span id="nav-saved-count" class="text-[11px] font-bold px-1.5 py-0.5 rounded-md surface leading-none shrink-0">0</span>
+        </button>
+        <button id="nav-admin" type="button" class="px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition muted text-center">
+          Admin
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-9">
+
+    <!-- VIEW 1: O‘QISH (ONLY READING) -->
+    <section id="view-read" class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <select id="passage-select" class="surface border border-theme rounded-xl px-3.5 py-2 text-sm font-medium focus:outline-none w-full sm:w-auto sm:min-w-[240px] cursor-pointer"></select>
+
+        <div class="flex items-center gap-1.5">
+          <button id="font-dec-btn" type="button" title="Shriftni kichiklashtirish" class="surface border border-theme rounded-xl px-3 py-2 text-xs font-bold hover:opacity-80 transition">
+            A-
+          </button>
+          <span id="font-size-badge" class="text-xs font-mono muted px-1.5 min-w-[40px] text-center">20px</span>
+          <button id="font-inc-btn" type="button" title="Shriftni kattalashtirish" class="surface border border-theme rounded-xl px-3 py-2 text-xs font-bold hover:opacity-80 transition">
+            A+
+          </button>
+        </div>
+      </div>
+
+      <article class="surface border border-theme rounded-3xl p-6 sm:p-10 card-shadow">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <h1 id="passage-title" class="font-serif-reader text-2xl sm:text-3xl font-semibold tracking-tight leading-snug"></h1>
+          <span id="passage-level" class="text-xs font-semibold px-2.5 py-1 rounded-full subtle muted"></span>
+        </div>
+
+        <div id="reader-text" class="font-serif-reader space-y-5 select-text" style="font-size: 20px; line-height: 1.9;"></div>
+
+        <p id="reader-hint" class="mt-8 pt-4 border-t border-theme text-xs muted">
+          Istalgan so‘z ustiga bosing — AI orqali talaffuzi va o‘zbekcha ma’nosi chiqadi.
+        </p>
+      </article>
+    </section>
+
+    <!-- VIEW 2: SAQLANGAN SO‘ZLAR -->
+    <section id="view-saved" class="hidden space-y-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h1 id="saved-heading" class="text-2xl font-bold tracking-tight">Saqlangan so‘zlar</h1>
+          <p id="saved-subtitle" class="text-sm muted mt-1">O‘qish paytida yulduzcha (★) orqali saqlangan so‘zlar.</p>
+        </div>
+        <span id="saved-badge" class="text-xs font-bold px-3 py-1.5 rounded-full subtle muted shrink-0">0</span>
+      </div>
+
+      <div id="saved-list" class="space-y-2.5"></div>
+    </section>
+
+    <!-- VIEW 3: ADMIN (ONLY 2 SUB-TABS: MATNLAR & SOZLAMALAR) -->
+    <section id="view-admin" class="hidden space-y-5">
+      <div>
+        <h1 id="admin-heading" class="text-2xl font-bold tracking-tight">Admin / Boshqaruv</h1>
+        <p id="admin-subtitle" class="text-sm muted mt-1">Matnlar va API sozlamalarini boshqaring.</p>
+      </div>
+
+      <!-- 2 Admin Sub-Tabs -->
+      <div class="flex items-center gap-1.5 p-1 rounded-2xl subtle overflow-x-auto no-scrollbar">
+        <button id="admin-tab-texts" data-tab="texts" type="button" class="admin-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition surface card-shadow">
+          Matnlar
+        </button>
+        <button id="admin-tab-settings" data-tab="settings" type="button" class="admin-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition muted inline-flex items-center gap-1.5">
+          <span id="settings-lock-icon" class="text-xs">🔒</span>
+          <span id="admin-tab-settings-label">Sozlamalar</span>
+        </button>
+      </div>
+
+      <!-- Sub-Tab 1: Matnlar -->
+      <div id="tab-texts" class="admin-panel space-y-5">
+        <div class="surface border border-theme rounded-2xl p-5 sm:p-6 space-y-4 card-shadow">
+          <h2 id="texts-form-heading" class="font-semibold text-base">Yangi matn qo‘shish</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input id="new-title" type="text" placeholder="Sarlavha (masalan: Daily Routine)" class="sm:col-span-2 input-theme rounded-xl px-3.5 py-2.5 text-sm" />
+            <select id="new-level" class="input-theme rounded-xl px-3.5 py-2.5 text-sm cursor-pointer">
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate">Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+          </div>
+          <textarea id="new-content" rows="5" placeholder="Inglizcha matnni shu yerga kiriting..." class="w-full input-theme rounded-xl px-3.5 py-3 text-sm resize-y"></textarea>
+          <div class="flex justify-end">
+            <button id="add-passage-btn" type="button" class="accent-bg px-5 py-2.5 rounded-xl text-sm font-semibold transition shadow-sm">
+              Matnni saqlash
+            </button>
+          </div>
+        </div>
+
+        <div id="passages-list" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Sub-Tab 2: Sozlamalar (Password Protected: azamat09) -->
+      <div id="tab-settings" class="admin-panel hidden space-y-5">
+        <!-- Locked Screen -->
+        <div id="settings-lock-screen" class="surface border border-theme rounded-2xl p-6 sm:p-8 card-shadow max-w-md mx-auto text-center space-y-4">
+          <div class="w-12 h-12 rounded-2xl subtle flex items-center justify-center text-2xl mx-auto">🔒</div>
+          <div>
+            <h2 id="lock-heading" class="text-lg font-bold">Sozlamalar himoyalangan</h2>
+            <p id="lock-desc" class="text-xs muted mt-1">Davom etish uchun admin parolini kiriting.</p>
+          </div>
+          <form id="settings-unlock-form" class="space-y-3 text-left">
+            <div class="flex items-center gap-2">
+              <input id="settings-pass-input" type="password" autocomplete="off" placeholder="Parol..." class="w-full input-theme rounded-xl px-3.5 py-2.5 text-sm" />
+              <button id="toggle-settings-pass" type="button" title="Ko‘rsatish / Yashirish" class="surface border border-theme rounded-xl px-3 py-2.5 text-sm shrink-0 hover:opacity-80 transition">
+                👁️
+              </button>
+            </div>
+            <p id="settings-pass-error" class="hidden text-xs font-semibold text-rose-500">Parol noto‘g‘ri!</p>
+            <button id="settings-unlock-btn" type="submit" class="w-full accent-bg px-5 py-2.5 rounded-xl text-sm font-semibold transition shadow-sm">
+              Ochish
+            </button>
+          </form>
+        </div>
+
+        <!-- Unlocked Settings Content -->
+        <div id="settings-content" class="hidden surface border border-theme rounded-2xl p-5 sm:p-6 space-y-6 card-shadow">
+          <div class="flex items-center justify-between gap-2 pb-4 border-b border-theme">
+            <span id="settings-unlocked-badge" class="text-xs font-semibold text-emerald-600 inline-flex items-center gap-1.5">
+              🔓 Sozlamalar ochildi
+            </span>
+            <button id="settings-lock-btn" type="button" class="text-xs font-semibold muted border border-theme hover:opacity-80 px-3 py-1.5 rounded-lg transition">
+              Qulflash
+            </button>
+          </div>
+
+          <!-- Theme Selector -->
+          <div>
+            <label id="theme-label" class="block text-sm font-semibold mb-3">Mavzu (Theme)</label>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button data-theme-opt="light" type="button" class="theme-btn p-3 rounded-xl border border-theme text-xs sm:text-sm font-semibold text-center transition hover:opacity-90">
+                <span class="block text-lg mb-1">☀️</span><span id="theme-light-label">Kunduzgi / Oq</span>
+              </button>
+              <button data-theme-opt="sepia" type="button" class="theme-btn p-3 rounded-xl border border-theme text-xs sm:text-sm font-semibold text-center transition hover:opacity-90">
+                <span class="block text-lg mb-1">📜</span><span id="theme-sepia-label">Sepia / Qog‘oz</span>
+              </button>
+              <button data-theme-opt="dark" type="button" class="theme-btn p-3 rounded-xl border border-theme text-xs sm:text-sm font-semibold text-center transition hover:opacity-90">
+                <span class="block text-lg mb-1">🌙</span><span id="theme-dark-label">Tungi / Qora</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Gemini API Settings -->
+          <div class="pt-5 border-t border-theme space-y-4">
+            <div>
+              <h2 id="gemini-heading" class="text-sm font-semibold">Gemini API — AI Tarjima va Transkripsiya (IPA)</h2>
+              <p id="gemini-desc" class="text-xs muted mt-0.5">
+                So‘z ustiga bosganda o‘zbekcha ma’nosi va IPA transkripsiyasini avtomatik topadi hamda keshda saqlaydi.
+              </p>
+            </div>
+
+            <div class="space-y-1.5">
+              <label id="gemini-key-label" for="gemini-key" class="block text-xs font-semibold muted">Gemini API kaliti</label>
+              <div class="flex items-center gap-2">
+                <input id="gemini-key" type="password" autocomplete="off" placeholder="AIza..." class="w-full input-theme rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+                <button id="toggle-gemini-key" type="button" title="Ko‘rsatish / Yashirish" class="surface border border-theme rounded-xl px-3 py-2.5 text-sm shrink-0 hover:opacity-80 transition">
+                  👁️
+                </button>
+              </div>
+              <p id="gemini-key-note" class="text-[11px] muted">Kalit faqat brauzeringizdagi localStorage xotirasida saqlanadi.</p>
+            </div>
+
+            <div class="space-y-1.5">
+              <label id="gemini-model-label" for="gemini-model" class="block text-xs font-semibold muted">Gemini modeli</label>
+              <input id="gemini-model" type="text" autocomplete="off" value="gemini-flash-latest" placeholder="gemini-flash-latest" class="w-full input-theme rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              <p id="gemini-fallback-note" class="text-[11px] muted">503 / 429 bandlik holatida avtomatik qayta urinadi va gemini-3.5-flash-lite ga o‘tadi.</p>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5 pt-1">
+              <button id="save-gemini-btn" type="button" class="accent-bg px-5 py-2.5 rounded-xl text-sm font-semibold transition shadow-sm">
+                Saqlash
+              </button>
+              <button id="test-gemini-btn" type="button" class="surface border border-theme px-4 py-2.5 rounded-xl text-sm font-semibold hover:opacity-80 transition">
+                Gemini API ni sinash
+              </button>
+            </div>
+
+            <div id="gemini-status" class="hidden text-xs font-medium px-3.5 py-2.5 rounded-xl"></div>
+          </div>
+
+          <!-- Groq API TTS Settings -->
+          <div class="pt-5 border-t border-theme space-y-4">
+            <div>
+              <h2 id="groq-heading" class="text-sm font-semibold">Groq API — Ovozli talaffuz (TTS)</h2>
+              <p id="groq-desc" class="text-xs muted mt-0.5">
+                Model: <span class="font-mono">canopylabs/orpheus-v1-english</span>. Kalit kiritilmasa, brauzerning Web Speech API ovozi ishlaydi.
+              </p>
+            </div>
+
+            <div class="space-y-1.5">
+              <label id="groq-key-label" for="groq-key" class="block text-xs font-semibold muted">Groq API kaliti</label>
+              <div class="flex items-center gap-2">
+                <input id="groq-key" type="password" autocomplete="off" placeholder="gsk_..." class="w-full input-theme rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+                <button id="toggle-groq-key" type="button" title="Ko‘rsatish / Yashirish" class="surface border border-theme rounded-xl px-3 py-2.5 text-sm shrink-0 hover:opacity-80 transition">
+                  👁️
+                </button>
+              </div>
+              <p id="groq-key-note" class="text-[11px] muted">Kalit faqat brauzeringizdagi localStorage xotirasida saqlanadi.</p>
+            </div>
+
+            <div class="space-y-1.5">
+              <label id="groq-voice-label" for="groq-voice" class="block text-xs font-semibold muted">Ovoz turi</label>
+              <select id="groq-voice" class="w-full input-theme rounded-xl px-3.5 py-2.5 text-sm font-medium cursor-pointer">
+                <option value="troy">troy</option>
+                <option value="diana">diana</option>
+                <option value="hannah">hannah</option>
+                <option value="austin">austin</option>
+                <option value="autumn">autumn</option>
+                <option value="daniel">daniel</option>
+              </select>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5 pt-1">
+              <button id="save-settings-btn" type="button" class="accent-bg px-5 py-2.5 rounded-xl text-sm font-semibold transition shadow-sm">
+                Saqlash
+              </button>
+              <button id="test-voice-btn" type="button" class="surface border border-theme px-4 py-2.5 rounded-xl text-sm font-semibold hover:opacity-80 transition">
+                Ovozni sinab ko‘rish
+              </button>
+            </div>
+
+            <div id="groq-status" class="hidden text-xs font-medium px-3.5 py-2.5 rounded-xl"></div>
+          </div>
+
+          <!-- Clear AI Cache -->
+          <div class="pt-5 border-t border-theme flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="cache-heading" class="text-sm font-semibold">AI so‘z keshini tozalash</h2>
+              <p id="cache-desc" class="text-xs muted mt-0.5">Keshdagi saqlangan tarjimalarni tozalab, qayta boshlash.</p>
+            </div>
+            <button id="clear-cache-btn" type="button" class="text-xs font-semibold text-rose-500 border border-rose-500/30 hover:bg-rose-500/10 px-4 py-2 rounded-xl transition">
+              Keshni tozalash
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MINIMALIST FLOATING INLINE WORD POPOVER -->
+  <div id="popover" role="dialog" aria-live="polite">
+    <div class="flex items-center justify-between gap-2 mb-1">
+      <span id="pop-word" class="font-bold text-base truncate"></span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="pop-audio" type="button" title="Tinglash" class="w-8 h-8 rounded-lg subtle flex items-center justify-center hover:opacity-80 transition text-sm">
+          🔊
+        </button>
+        <button id="pop-save" type="button" title="Saqlash" class="w-8 h-8 rounded-lg subtle flex items-center justify-center hover:opacity-80 transition text-base leading-none">
+          ☆
+        </button>
+      </div>
+    </div>
+    <div id="pop-ipa" class="text-xs font-mono muted mb-1"></div>
+    <div id="pop-uz" class="text-sm font-semibold accent-text"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast"></div>
+
+  <script>
+    // 1. Storage Keys & Constants
+    const KEYS = {
+      passages: 'readflow_passages',
+      aiCache: 'readflow_ai_cache',
+      saved: 'readflow_saved',
+      fontSize: 'readflow_font_size',
+      theme: 'readflow_theme',
+      lang: 'readflow_lang',
+      geminiKey: 'readflow_gemini_key',
+      geminiModel: 'readflow_gemini_model',
+      groqKey: 'readflow_groq_key',
+      groqVoice: 'readflow_groq_voice'
+    };
+
+    const SETTINGS_PASSWORD = 'azamat09';
+    const DEFAULT_GEMINI_MODEL = 'gemini-flash-latest';
+    const FALLBACK_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
+    // 2. Default Passages & Starter Offline Cache
+    const DEFAULT_PASSAGES = [
+      {
+        id: 'p1',
+        title: 'Morning Habits',
+        level: 'Beginner',
+        content: 'Every morning, I wake up early and open the window. Fresh air helps me feel calm and focused.\n\nBefore checking my phone, I drink a glass of water and read a few pages of a book. Small daily habits build a better future.'
+      },
+      {
+        id: 'p2',
+        title: 'Learning Languages',
+        level: 'Intermediate',
+        content: 'Reading stories is one of the most natural ways to learn a new language. Instead of memorizing long lists of words, you see how vocabulary works in real context.\n\nConsistency matters more than speed. Even ten minutes of calm reading every day creates lasting progress.'
+      }
+    ];
+
+    const DEFAULT_CACHE = {
+      every: { uz: 'har bir', ipa: '/ˈevri/' },
+      morning: { uz: 'ertalab, tong', ipa: '/ˈmɔːrnɪŋ/' },
+      wake: { uz: 'uyg‘onmoq', ipa: '/weɪk/' },
+      early: { uz: 'erta', ipa: '/ˈɜːrli/' },
+      open: { uz: 'ochmoq', ipa: '/ˈoʊpən/' },
+      window: { uz: 'deraza', ipa: '/ˈwɪndoʊ/' },
+      fresh: { uz: 'toza, yangi', ipa: '/freʃ/' },
+      air: { uz: 'havo', ipa: '/er/' },
+      helps: { uz: 'yordam beradi', ipa: '/helps/' },
+      feel: { uz: 'his qilmoq', ipa: '/fiːl/' },
+      calm: { uz: 'xotirjam, sokin', ipa: '/kɑːm/' },
+      focused: { uz: 'diqqatni jamlagan', ipa: '/ˈfoʊkəst/' },
+      before: { uz: 'oldin', ipa: '/bɪˈfɔːr/' },
+      checking: { uz: 'tekshirish', ipa: '/ˈtʃekɪŋ/' },
+      phone: { uz: 'telefon', ipa: '/foʊn/' },
+      drink: { uz: 'ichmoq', ipa: '/drɪŋk/' },
+      glass: { uz: 'stakan', ipa: '/ɡlæs/' },
+      water: { uz: 'suv', ipa: '/ˈwɔːtər/' },
+      read: { uz: 'o‘qimoq', ipa: '/riːd/' },
+      pages: { uz: 'sahifalar', ipa: '/ˈpeɪdʒɪz/' },
+      book: { uz: 'kitob', ipa: '/bʊk/' },
+      small: { uz: 'kichik', ipa: '/smɔːl/' },
+      daily: { uz: 'kundalik', ipa: '/ˈdeɪli/' },
+      habit: { uz: 'odat', ipa: '/ˈhæbɪt/' },
+      habits: { uz: 'odatlar', ipa: '/ˈhæbɪts/' },
+      build: { uz: 'qurmoq, shakllantirmoq', ipa: '/bɪld/' },
+      better: { uz: 'yaxshiroq', ipa: '/ˈbetər/' },
+      future: { uz: 'kelajak', ipa: '/ˈfjuːtʃər/' },
+      reading: { uz: 'o‘qish', ipa: '/ˈriːdɪŋ/' },
+      stories: { uz: 'hikoyalar', ipa: '/ˈstɔːriz/' },
+      natural: { uz: 'tabiiy', ipa: '/ˈnætʃərəl/' },
+      ways: { uz: 'usullar, yo‘llar', ipa: '/weɪz/' },
+      learn: { uz: 'o‘rganmoq', ipa: '/lɜːrn/' },
+      language: { uz: 'til', ipa: '/ˈlæŋɡwɪdʒ/' },
+      instead: { uz: 'o‘rniga', ipa: '/ɪnˈsted/' },
+      memorizing: { uz: 'yodlash', ipa: '/ˈmeməraɪzɪŋ/' },
+      lists: { uz: 'ro‘yxatlar', ipa: '/lɪsts/' },
+      words: { uz: 'so‘zlar', ipa: '/wɜːrdz/' },
+      vocabulary: { uz: 'lug‘at boyligi', ipa: '/voʊˈkæbjʊleri/' },
+      works: { uz: 'ishlaydi', ipa: '/wɜːrks/' },
+      real: { uz: 'haqiqiy', ipa: '/riːəl/' },
+      context: { uz: 'kontekst, mazmun', ipa: '/ˈkɑːntekst/' },
+      consistency: { uz: 'izchillik, doimiylik', ipa: '/kənˈsɪstənsi/' },
+      matters: { uz: 'muhim', ipa: '/ˈmætərz/' },
+      speed: { uz: 'tezlik', ipa: '/spiːd/' },
+      minutes: { uz: 'daqiqalar', ipa: '/ˈmɪnɪts/' },
+      creates: { uz: 'yaratadi', ipa: '/kriˈeɪts/' },
+      lasting: { uz: 'uzoq muddatli', ipa: '/ˈlæstɪŋ/' },
+      progress: { uz: 'rivojlanish, natija', ipa: '/ˈprɑːɡres/' }
+    };
+
+    // 3. Internationalization (UZ / ENG)
+    const I18N = {
+      uz: {
+        navRead: 'O‘qish',
+        navSaved: 'Saqlangan so‘zlar',
+        navAdmin: 'Admin',
+        fontDecTitle: 'Shriftni kichiklashtirish',
+        fontIncTitle: 'Shriftni kattalashtirish',
+        readerHint: 'Istalgan so‘z ustiga bosing — AI orqali talaffuzi va o‘zbekcha ma’nosi chiqadi.',
+        noPassagesTitle: 'Matn mavjud emas',
+        noPassagesBody: 'Admin bo‘limidan yangi matn qo‘shing.',
+        popAudioTitle: 'Tinglash',
+        popSaveTitle: 'Saqlash',
+        popLoading: 'Tarjima qilinmoqda...',
+        popNoKey: 'Gemini API kaliti kiritilmagan. Admin → Sozlamalar bo‘limida kiriting.',
+        popError: (detail) => `Tarjima olib bo‘lmadi (${detail}). API kalit, model yoki internetni tekshiring.`,
+        savedHeading: 'Saqlangan so‘zlar',
+        savedSubtitle: 'O‘qish paytida yulduzcha (★) orqali saqlangan so‘zlar.',
+        savedEmpty: 'Hozircha saqlangan so‘zlar yo‘q.',
+        meaningMissing: 'Ma’no kiritilmagan',
+        adminHeading: 'Admin / Boshqaruv',
+        adminSubtitle: 'Matnlar va API sozlamalarini boshqaring.',
+        tabTexts: 'Matnlar',
+        tabSettings: 'Sozlamalar',
+        lockHeading: 'Sozlamalar himoyalangan',
+        lockDesc: 'Davom etish uchun admin parolini kiriting.',
+        lockPlaceholder: 'Parol...',
+        lockError: 'Parol noto‘g‘ri!',
+        unlockBtn: 'Ochish',
+        unlockedBadge: '🔓 Sozlamalar ochildi',
+        lockBtn: 'Qulflash',
+        toastUnlocked: 'Sozlamalar ochildi!',
+        toastLocked: 'Sozlamalar qulflandi',
+        textsFormHeading: 'Yangi matn qo‘shish',
+        newTitlePlaceholder: 'Sarlavha (masalan: Daily Routine)',
+        newContentPlaceholder: 'Inglizcha matnni shu yerga kiriting...',
+        addPassageBtn: 'Matnni saqlash',
+        passagesEmpty: 'Hozircha matnlar yo‘q.',
+        themeLabel: 'Mavzu (Theme)',
+        themeLight: 'Kunduzgi / Oq',
+        themeSepia: 'Sepia / Qog‘oz',
+        themeDark: 'Tungi / Qora',
+        geminiHeading: 'Gemini API — AI Tarjima va Transkripsiya (IPA)',
+        geminiDesc: 'So‘z ustiga bosganda o‘zbekcha ma’nosi va IPA transkripsiyasini avtomatik topadi hamda keshda saqlaydi.',
+        geminiKeyLabel: 'Gemini API kaliti',
+        geminiKeyNote: 'Kalit faqat brauzeringizdagi localStorage xotirasida saqlanadi.',
+        geminiModelLabel: 'Gemini modeli',
+        geminiFallbackNote: '503 / 429 bandlik holatida avtomatik qayta urinadi va gemini-3.5-flash-lite ga o‘tadi.',
+        testGeminiBtn: 'Gemini API ni sinash',
+        geminiStatusNoKey: 'Iltimos, avval Gemini API kalitini kiriting.',
+        geminiStatusLoading: 'Gemini API tekshirilmoqda...',
+        geminiStatusSuccess: (w, uz, ipa, usedModel) => `Ajoyib! (${usedModel}) "${w}" → ${uz} ${ipa}`,
+        geminiStatusError: (m) => `Gemini xatoligi: ${m}`,
+        groqHeading: 'Groq API — Ovozli talaffuz (TTS)',
+        groqDesc: 'Model: <span class="font-mono">canopylabs/orpheus-v1-english</span>. Kalit kiritilmasa, brauzerning Web Speech API ovozi ishlaydi.',
+        groqKeyLabel: 'Groq API kaliti',
+        groqKeyNote: 'Kalit faqat brauzeringizdagi localStorage xotirasida saqlanadi.',
+        groqVoiceLabel: 'Ovoz turi',
+        saveSettingsBtn: 'Saqlash',
+        testVoiceBtn: 'Ovozni sinab ko‘rish',
+        cacheHeading: 'AI so‘z keshini tozalash',
+        cacheDesc: 'Keshdagi saqlangan tarjimalarni tozalab, qayta boshlash.',
+        clearCacheBtn: 'Keshni tozalash',
+        toastCacheCleared: 'AI so‘z keshi tozalandi',
+        deleteBtn: 'O‘chirish',
+        toastSaved: 'Saqlandi!',
+        toastUnsaved: 'Saqlanganlardan olindi',
+        toastRemoved: 'O‘chirildi',
+        toastPassageDeleted: 'Matn o‘chirildi',
+        toastPassageAdded: 'Matn qo‘shildi!',
+        toastPassageRequired: 'Sarlavha va matnni kiriting',
+        toastSettingsSaved: 'Sozlamalar muvaffaqiyatli saqlandi!',
+        toastNoSpeech: 'Brauzerda ovozli o‘qish mavjud emas',
+        toastGroqFallback: 'Groq ovoz ishlamadi, oddiy ovozga o‘tildi',
+        statusNoKey: 'Groq API kaliti kiritilmagan — oddiy Web Speech API ovozi sinab ko‘rilmoqda.',
+        statusLoading: 'Groq API dan ovoz olinmoqda...',
+        statusSuccess: (v) => `Ajoyib! (${v}) ovozi muvaffaqiyatli ijro etildi.`,
+        statusError: (m) => `Groq xatoligi: ${m}. Oddiy ovozga o‘tildi.`
+      },
+      en: {
+        navRead: 'Reading',
+        navSaved: 'Saved Words',
+        navAdmin: 'Admin',
+        fontDecTitle: 'Decrease font size',
+        fontIncTitle: 'Increase font size',
+        readerHint: 'Click any word to get its pronunciation and Uzbek meaning via AI.',
+        noPassagesTitle: 'No passages yet',
+        noPassagesBody: 'Add a new passage from the Admin panel.',
+        popAudioTitle: 'Listen',
+        popSaveTitle: 'Save',
+        popLoading: 'Translating...',
+        popNoKey: 'Gemini API key is missing. Add it in Admin → Settings.',
+        popError: (detail) => `Could not translate (${detail}). Check your API key, model, or internet.`,
+        savedHeading: 'Saved Words',
+        savedSubtitle: 'Words you bookmarked with the star (★) while reading.',
+        savedEmpty: 'No saved words yet.',
+        meaningMissing: 'No meaning saved',
+        adminHeading: 'Admin / Manage',
+        adminSubtitle: 'Manage passages and API settings.',
+        tabTexts: 'Texts',
+        tabSettings: 'Settings',
+        lockHeading: 'Settings are locked',
+        lockDesc: 'Enter the admin password to continue.',
+        lockPlaceholder: 'Password...',
+        lockError: 'Incorrect password!',
+        unlockBtn: 'Unlock',
+        unlockedBadge: '🔓 Settings unlocked',
+        lockBtn: 'Lock',
+        toastUnlocked: 'Settings unlocked!',
+        toastLocked: 'Settings locked',
+        textsFormHeading: 'Add a new passage',
+        newTitlePlaceholder: 'Title (e.g., Daily Routine)',
+        newContentPlaceholder: 'Paste or write your English passage here...',
+        addPassageBtn: 'Save passage',
+        passagesEmpty: 'No passages yet.',
+        themeLabel: 'Theme',
+        themeLight: 'Light',
+        themeSepia: 'Sepia',
+        themeDark: 'Dark',
+        geminiHeading: 'Gemini API — AI Translation & Transcription (IPA)',
+        geminiDesc: 'Automatically fetches concise Uzbek meaning and IPA on click and caches them locally.',
+        geminiKeyLabel: 'Gemini API key',
+        geminiKeyNote: 'Stored locally in your browser via localStorage.',
+        geminiModelLabel: 'Gemini model',
+        geminiFallbackNote: 'Auto-retries on HTTP 503 / 429 and falls back to gemini-3.5-flash-lite.',
+        testGeminiBtn: 'Test Gemini API',
+        geminiStatusNoKey: 'Please enter a Gemini API key first.',
+        geminiStatusLoading: 'Testing Gemini API...',
+        geminiStatusSuccess: (w, uz, ipa, usedModel) => `Success! (${usedModel}) "${w}" → ${uz} ${ipa}`,
+        geminiStatusError: (m) => `Gemini error: ${m}`,
+        groqHeading: 'Groq API — Voice Pronunciation (TTS)',
+        groqDesc: 'Model: <span class="font-mono">canopylabs/orpheus-v1-english</span>. Falls back to Web Speech API if no key is set.',
+        groqKeyLabel: 'Groq API key',
+        groqKeyNote: 'Stored locally in your browser via localStorage.',
+        groqVoiceLabel: 'Voice',
+        saveSettingsBtn: 'Save',
+        testVoiceBtn: 'Test Voice',
+        cacheHeading: 'Clear AI Word Cache',
+        cacheDesc: 'Reset cached translations and start fresh.',
+        clearCacheBtn: 'Clear Cache',
+        toastCacheCleared: 'AI word cache cleared',
+        deleteBtn: 'Delete',
+        toastSaved: 'Saved!',
+        toastUnsaved: 'Removed from saved',
+        toastRemoved: 'Removed',
+        toastPassageDeleted: 'Passage deleted',
+        toastPassageAdded: 'Passage added!',
+        toastPassageRequired: 'Please enter both title and text',
+        toastSettingsSaved: 'Settings saved successfully!',
+        toastNoSpeech: 'Speech synthesis is not supported in this browser',
+        toastGroqFallback: 'Groq TTS failed, using browser voice',
+        statusNoKey: 'No Groq API key entered — testing browser Web Speech API voice.',
+        statusLoading: 'Fetching audio from Groq API...',
+        statusSuccess: (v) => `Success! (${v}) voice played.`,
+        statusError: (m) => `Groq error: ${m}. Switched to browser voice.`
+      }
+    };
+
+    // 4. Utilities
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeWord(word) {
+      return String(word || '').toLowerCase().replace(/^['’\-]+|['’\-]+$/g, '');
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    // 5. State
+    let passages = loadJSON(KEYS.passages, DEFAULT_PASSAGES);
+    let aiCache = { ...DEFAULT_CACHE, ...loadJSON(KEYS.aiCache, {}) };
+    let savedWords = loadJSON(KEYS.saved, []);
+    let fontSize = Number(localStorage.getItem(KEYS.fontSize)) || 20;
+    let theme = localStorage.getItem(KEYS.theme) || 'light';
+    let lang = localStorage.getItem(KEYS.lang) || 'uz';
+    let currentPassageId = passages[0]?.id || null;
+    let isSettingsUnlocked = false;
+    let activeWordKey = '';
+    let activeWordOriginal = '';
+    const audioCache = new Map();
+    let toastTimer = null;
+    let lookupRequestId = 0;
+
+    function t(key) {
+      return I18N[lang]?.[key] ?? I18N.uz[key] ?? key;
+    }
+
+    function persist() {
+      localStorage.setItem(KEYS.passages, JSON.stringify(passages));
+      localStorage.setItem(KEYS.aiCache, JSON.stringify(aiCache));
+      localStorage.setItem(KEYS.saved, JSON.stringify(savedWords));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    // 6. Settings Lock UI
+    function syncSettingsLockUI() {
+      const lockScreen = document.getElementById('settings-lock-screen');
+      const content = document.getElementById('settings-content');
+      const icon = document.getElementById('settings-lock-icon');
+      if (isSettingsUnlocked) {
+        lockScreen.classList.add('hidden');
+        content.classList.remove('hidden');
+        icon.textContent = '🔓';
+      } else {
+        lockScreen.classList.remove('hidden');
+        content.classList.add('hidden');
+        icon.textContent = '🔒';
+      }
+    }
+
+    document.getElementById('toggle-settings-pass').addEventListener('click', () => {
+      const input = document.getElementById('settings-pass-input');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    });
+
+    document.getElementById('settings-unlock-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('settings-pass-input');
+      const err = document.getElementById('settings-pass-error');
+      if (input.value.trim() === SETTINGS_PASSWORD) {
+        isSettingsUnlocked = true;
+        err.classList.add('hidden');
+        input.value = '';
+        syncSettingsLockUI();
+        showToast(t('toastUnlocked'));
+      } else {
+        err.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('settings-lock-btn').addEventListener('click', () => {
+      isSettingsUnlocked = false;
+      syncSettingsLockUI();
+      showToast(t('toastLocked'));
+    });
+
+    // 7. Theme & Font Size
+    function applyTheme(nextTheme) {
+      theme = ['light', 'sepia', 'dark'].includes(nextTheme) ? nextTheme : 'light';
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem(KEYS.theme, theme);
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.toggle('active-theme', btn.dataset.themeOpt === theme);
+      });
+    }
+
+    function applyFontSize() {
+      fontSize = Math.min(34, Math.max(15, fontSize));
+      localStorage.setItem(KEYS.fontSize, String(fontSize));
+      document.getElementById('reader-text').style.fontSize = fontSize + 'px';
+      document.getElementById('font-size-badge').textContent = fontSize + 'px';
+    }
+
+    document.getElementById('font-dec-btn').addEventListener('click', () => { fontSize -= 2; applyFontSize(); });
+    document.getElementById('font-inc-btn').addEventListener('click', () => { fontSize += 2; applyFontSize(); });
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+      btn.addEventListener('click', () => applyTheme(btn.dataset.themeOpt));
+    });
+
+    // 8. Language Switcher
+    function applyLanguage(nextLang) {
+      lang = nextLang === 'en' ? 'en' : 'uz';
+      localStorage.setItem(KEYS.lang, lang);
+      document.documentElement.lang = lang;
+
+      const btnUz = document.getElementById('lang-uz');
+      const btnEn = document.getElementById('lang-en');
+      btnUz.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${lang === 'uz' ? 'surface card-shadow' : 'muted'}`;
+      btnEn.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${lang === 'en' ? 'surface card-shadow' : 'muted'}`;
+
+      document.getElementById('nav-read').textContent = t('navRead');
+      document.getElementById('nav-saved-label').textContent = t('navSaved');
+      document.getElementById('nav-admin').textContent = t('navAdmin');
+
+      document.getElementById('font-dec-btn').title = t('fontDecTitle');
+      document.getElementById('font-inc-btn').title = t('fontIncTitle');
+      document.getElementById('reader-hint').textContent = t('readerHint');
+
+      document.getElementById('pop-audio').title = t('popAudioTitle');
+      document.getElementById('pop-save').title = t('popSaveTitle');
+
+      document.getElementById('saved-heading').textContent = t('savedHeading');
+      document.getElementById('saved-subtitle').textContent = t('savedSubtitle');
+
+      document.getElementById('admin-heading').textContent = t('adminHeading');
+      document.getElementById('admin-subtitle').textContent = t('adminSubtitle');
+      document.getElementById('admin-tab-texts').textContent = t('tabTexts');
+      document.getElementById('admin-tab-settings-label').textContent = t('tabSettings');
+
+      document.getElementById('lock-heading').textContent = t('lockHeading');
+      document.getElementById('lock-desc').textContent = t('lockDesc');
+      document.getElementById('settings-pass-input').placeholder = t('lockPlaceholder');
+      document.getElementById('settings-pass-error').textContent = t('lockError');
+      document.getElementById('settings-unlock-btn').textContent = t('unlockBtn');
+      document.getElementById('settings-unlocked-badge').textContent = t('unlockedBadge');
+      document.getElementById('settings-lock-btn').textContent = t('lockBtn');
+
+      document.getElementById('texts-form-heading').textContent = t('textsFormHeading');
+      document.getElementById('new-title').placeholder = t('newTitlePlaceholder');
+      document.getElementById('new-content').placeholder = t('newContentPlaceholder');
+      document.getElementById('add-passage-btn').textContent = t('addPassageBtn');
+
+      document.getElementById('theme-label').textContent = t('themeLabel');
+      document.getElementById('theme-light-label').textContent = t('themeLight');
+      document.getElementById('theme-sepia-label').textContent = t('themeSepia');
+      document.getElementById('theme-dark-label').textContent = t('themeDark');
+
+      document.getElementById('gemini-heading').textContent = t('geminiHeading');
+      document.getElementById('gemini-desc').textContent = t('geminiDesc');
+      document.getElementById('gemini-key-label').textContent = t('geminiKeyLabel');
+      document.getElementById('gemini-key-note').textContent = t('geminiKeyNote');
+      document.getElementById('gemini-model-label').textContent = t('geminiModelLabel');
+      document.getElementById('gemini-fallback-note').textContent = t('geminiFallbackNote');
+      document.getElementById('save-gemini-btn').textContent = t('saveSettingsBtn');
+      document.getElementById('test-gemini-btn').textContent = t('testGeminiBtn');
+
+      document.getElementById('groq-heading').textContent = t('groqHeading');
+      document.getElementById('groq-desc').innerHTML = t('groqDesc');
+      document.getElementById('groq-key-label').textContent = t('groqKeyLabel');
+      document.getElementById('groq-key-note').textContent = t('groqKeyNote');
+      document.getElementById('groq-voice-label').textContent = t('groqVoiceLabel');
+      document.getElementById('save-settings-btn').textContent = t('saveSettingsBtn');
+      document.getElementById('test-voice-btn').textContent = t('testVoiceBtn');
+
+      document.getElementById('cache-heading').textContent = t('cacheHeading');
+      document.getElementById('cache-desc').textContent = t('cacheDesc');
+      document.getElementById('clear-cache-btn').textContent = t('clearCacheBtn');
+
+      renderReader();
+      renderSavedTab();
+      renderPassagesList();
+    }
+
+    document.getElementById('lang-uz').addEventListener('click', () => applyLanguage('uz'));
+    document.getElementById('lang-en').addEventListener('click', () => applyLanguage('en'));
+
+    // 9. Audio Pronunciation (Groq API TTS + Web Speech API Fallback)
+    function speakWithWebSpeech(text) {
+      if (!('speechSynthesis' in window)) {
+        showToast(t('toastNoSpeech'));
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-US';
+      utter.rate = 0.92;
+      window.speechSynthesis.speak(utter);
+    }
+
+    async function fetchGroqTtsUrl(text, voice, apiKey) {
+      const cacheKey = `${text.toLowerCase()}__${voice}`;
+      if (audioCache.has(cacheKey)) {
+        return audioCache.get(cacheKey);
+      }
+      const res = await fetch('https://api.groq.com/openai/v1/audio/speech', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'canopylabs/orpheus-v1-english',
+          voice: voice,
+          input: text,
+          response_format: 'wav'
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      audioCache.set(cacheKey, url);
+      return url;
+    }
+
+    function playAudioUrl(url) {
+      return new Promise((resolve, reject) => {
+        const audio = new Audio(url);
+        audio.onended = resolve;
+        audio.onerror = reject;
+        audio.play().catch(reject);
+      });
+    }
+
+    async function speakWord(word, btnEl) {
+      const apiKey = (localStorage.getItem(KEYS.groqKey) || '').trim();
+      const voice = localStorage.getItem(KEYS.groqVoice) || 'troy';
+
+      if (!apiKey) {
+        speakWithWebSpeech(word);
+        return;
+      }
+
+      const originalHTML = btnEl ? btnEl.innerHTML : '';
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerHTML = '<span class="spinner"></span>';
+      }
+
+      try {
+        const url = await fetchGroqTtsUrl(word, voice, apiKey);
+        await playAudioUrl(url);
+      } catch (err) {
+        console.warn('Groq TTS failed:', err);
+        showToast(t('toastGroqFallback'));
+        speakWithWebSpeech(word);
+      } finally {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = originalHTML || '🔊';
+        }
+      }
+    }
+
+    // 10. Smart Gemini AI Translation & IPA Lookup (Auto-retry + 503/429 fallback)
+    async function callGeminiOnce(word, apiKey, model) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const prompt = `Return ONLY valid JSON for the English word "${word}" in this exact format: {"uz": "concise Uzbek meaning in 1-4 words", "ipa": "/IPA transcription/"}. Do not include markdown fences or any extra text.`;
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.1,
+            responseMimeType: 'application/json'
+          }
+        })
+      });
+
+      if (!res.ok) {
+        let errDetail = `HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          if (errJson?.error?.message) {
+            errDetail += ` - ${errJson.error.message}`;
+          }
+        } catch {
+          // ignore JSON parse error on error body
+        }
+        const err = new Error(errDetail);
+        err.status = res.status;
+        throw err;
+      }
+
+      const data = await res.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const cleaned = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+      const parsed = JSON.parse(cleaned);
+      if (!parsed.uz) throw new Error('Invalid JSON response');
+
+      return {
+        uz: String(parsed.uz).trim(),
+        ipa: parsed.ipa ? String(parsed.ipa).trim() : `/${normalizeWord(word)}/`,
+        usedModel: model
+      };
+    }
+
+    async function fetchGeminiWordInfo(word, apiKey, model) {
+      const primaryModel = (model || DEFAULT_GEMINI_MODEL).trim();
+      try {
+        return await callGeminiOnce(word, apiKey, primaryModel);
+      } catch (err) {
+        if (err.status === 503 || err.status === 429) {
+          await sleep(800);
+          try {
+            return await callGeminiOnce(word, apiKey, primaryModel);
+          } catch (retryErr) {
+            if (primaryModel !== FALLBACK_GEMINI_MODEL) {
+              return await callGeminiOnce(word, apiKey, FALLBACK_GEMINI_MODEL);
+            }
+            throw retryErr;
+          }
+        }
+        throw err;
+      }
+    }
+
+    // 11. Reader Rendering & Inline Popover
+    function hidePopover() {
+      const pop = document.getElementById('popover');
+      pop.classList.remove('visible');
+      document.querySelectorAll('.active-word').forEach(el => el.classList.remove('active-word'));
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#popover') && !e.target.closest('.word-token')) {
+        hidePopover();
+      }
+    });
+
+    function renderPassageSelect() {
+      const sel = document.getElementById('passage-select');
+      sel.innerHTML = passages.map(p =>
+        `<option value="${escapeHTML(p.id)}" ${p.id === currentPassageId ? 'selected' : ''}>${escapeHTML(p.title)} (${escapeHTML(p.level)})</option>`
+      ).join('');
+    }
+
+    document.getElementById('passage-select').addEventListener('change', (e) => {
+      currentPassageId = e.target.value;
+      hidePopover();
+      renderReader();
+    });
+
+    function renderReader() {
+      renderPassageSelect();
+      const passage = passages.find(p => p.id === currentPassageId) || passages[0];
+      const container = document.getElementById('reader-text');
+
+      if (!passage) {
+        document.getElementById('passage-title').textContent = t('noPassagesTitle');
+        document.getElementById('passage-level').textContent = '';
+        container.innerHTML = `<p class="text-sm muted">${escapeHTML(t('noPassagesBody'))}</p>`;
+        return;
+      }
+
+      currentPassageId = passage.id;
+      document.getElementById('passage-title').textContent = passage.title;
+      document.getElementById('passage-level').textContent = passage.level;
+
+      const paragraphs = passage.content.split(/\n+/);
+      container.innerHTML = '';
+
+      paragraphs.forEach(para => {
+        const pEl = document.createElement('p');
+        const tokens = para.split(/([A-Za-z'’-]+)/);
+        tokens.forEach(tok => {
+          if (/^[A-Za-z'’-]+$/.test(tok)) {
+            const key = normalizeWord(tok);
+            const span = document.createElement('span');
+            span.className = 'word-token' + (savedWords.includes(key) ? ' saved-word' : '');
+            span.dataset.word = key;
+            span.textContent = tok;
+            span.addEventListener('click', (e) => {
+              e.stopPropagation();
+              openPopover(span, key, tok);
+            });
+            pEl.appendChild(span);
+          } else {
+            pEl.appendChild(document.createTextNode(tok));
+          }
+        });
+        container.appendChild(pEl);
+      });
+    }
+
+    function refreshSavedHighlights() {
+      document.querySelectorAll('.word-token').forEach(el => {
+        el.classList.toggle('saved-word', savedWords.includes(el.dataset.word));
+      });
+    }
+
+    function updateStarButton(key) {
+      const btn = document.getElementById('pop-save');
+      const isSaved = savedWords.includes(key);
+      btn.textContent = isSaved ? '★' : '☆';
+      btn.style.color = isSaved ? '#eab308' : '';
+    }
+
+    function positionPopover(targetEl) {
+      const pop = document.getElementById('popover');
+      const rect = targetEl.getBoundingClientRect();
+      const popWidth = Math.min(300, pop.offsetWidth || 245);
+      const popHeight = pop.offsetHeight || 105;
+
+      let left = rect.left;
+      if (left + popWidth > window.innerWidth - 12) {
+        left = window.innerWidth - popWidth - 12;
+      }
+      left = Math.max(12, left);
+
+      let top = rect.bottom + 8;
+      if (top + popHeight > window.innerHeight - 12) {
+        top = Math.max(12, rect.top - popHeight - 8);
+      }
+
+      pop.style.left = left + 'px';
+      pop.style.top = top + 'px';
+    }
+
+    async function openPopover(targetEl, key, original) {
+      document.querySelectorAll('.active-word').forEach(el => el.classList.remove('active-word'));
+      targetEl.classList.add('active-word');
+
+      activeWordKey = key;
+      activeWordOriginal = original;
+      const reqId = ++lookupRequestId;
+
+      const popWord = document.getElementById('pop-word');
+      const popIpa = document.getElementById('pop-ipa');
+      const popUz = document.getElementById('pop-uz');
+      const pop = document.getElementById('popover');
+
+      popWord.textContent = original;
+      updateStarButton(key);
+
+      // 1. Check local cache first
+      const cached = aiCache[key];
+      if (cached) {
+        popIpa.textContent = cached.ipa || `/${key}/`;
+        popUz.textContent = cached.uz;
+        popUz.className = 'text-sm font-semibold accent-text';
+        pop.classList.add('visible');
+        positionPopover(targetEl);
+        return;
+      }
+
+      // 2. Check Gemini API key
+      const apiKey = (localStorage.getItem(KEYS.geminiKey) || '').trim();
+      const model = (localStorage.getItem(KEYS.geminiModel) || DEFAULT_GEMINI_MODEL).trim();
+      if (!apiKey) {
+        popIpa.textContent = `/${key}/`;
+        popUz.textContent = t('popNoKey');
+        popUz.className = 'text-xs font-medium text-amber-600 leading-snug';
+        pop.classList.add('visible');
+        positionPopover(targetEl);
+        return;
+      }
+
+      // 3. Loading state + live Gemini API call (with auto-retry & fallback)
+      popIpa.textContent = '';
+      popUz.innerHTML = `<span class="inline-flex items-center gap-2 text-xs muted"><span class="spinner"></span>${escapeHTML(t('popLoading'))}</span>`;
+      popUz.className = 'text-sm font-medium';
+      pop.classList.add('visible');
+      positionPopover(targetEl);
+
+      try {
+        const result = await fetchGeminiWordInfo(original, apiKey, model);
+        aiCache[key] = { uz: result.uz, ipa: result.ipa };
+        persist();
+        if (reqId !== lookupRequestId) return;
+        popIpa.textContent = result.ipa;
+        popUz.textContent = result.uz;
+        popUz.className = 'text-sm font-semibold accent-text';
+        positionPopover(targetEl);
+      } catch (err) {
+        console.warn('Gemini lookup failed:', err);
+        if (reqId !== lookupRequestId) return;
+        popIpa.textContent = `/${key}/`;
+        popUz.textContent = t('popError')(err.message);
+        popUz.className = 'text-xs font-medium text-rose-500 leading-snug';
+        positionPopover(targetEl);
+      }
+    }
+
+    document.getElementById('pop-audio').addEventListener('click', (e) => {
+      if (activeWordOriginal) speakWord(activeWordOriginal, e.currentTarget);
+    });
+
+    document.getElementById('pop-save').addEventListener('click', () => {
+      if (!activeWordKey) return;
+      if (savedWords.includes(activeWordKey)) {
+        savedWords = savedWords.filter(w => w !== activeWordKey);
+        showToast(t('toastUnsaved'));
+      } else {
+        savedWords.push(activeWordKey);
+        showToast(t('toastSaved'));
+      }
+      persist();
+      updateStarButton(activeWordKey);
+      refreshSavedHighlights();
+      document.getElementById('nav-saved-count').textContent = savedWords.length;
+    });
+
+    // 12. View Navigation
+    const navRead = document.getElementById('nav-read');
+    const navSaved = document.getElementById('nav-saved');
+    const navAdmin = document.getElementById('nav-admin');
+
+    function switchView(view) {
+      hidePopover();
+      document.getElementById('view-read').classList.toggle('hidden', view !== 'read');
+      document.getElementById('view-saved').classList.toggle('hidden', view !== 'saved');
+      document.getElementById('view-admin').classList.toggle('hidden', view !== 'admin');
+
+      const base = 'px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition';
+      const active = 'surface card-shadow';
+      const inactive = 'muted';
+
+      navRead.className = `${base} text-center ${view === 'read' ? active : inactive}`;
+      navSaved.className = `${base} flex items-center justify-center gap-1.5 min-w-0 ${view === 'saved' ? active : inactive}`;
+      navAdmin.className = `${base} text-center ${view === 'admin' ? active : inactive}`;
+
+      if (view === 'read') {
+        renderReader();
+      } else if (view === 'saved') {
+        renderSavedTab();
+      } else {
+        renderPassagesList();
+        loadSettingsInputs();
+        syncSettingsLockUI();
+      }
+    }
+
+    navRead.addEventListener('click', () => switchView('read'));
+    navSaved.addEventListener('click', () => switchView('saved'));
+    navAdmin.addEventListener('click', () => switchView('admin'));
+
+    document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.admin-tab-btn').forEach(b => {
+          b.className = 'admin-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition muted inline-flex items-center gap-1.5';
+        });
+        btn.className = 'admin-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition surface card-shadow inline-flex items-center gap-1.5';
+        document.querySelectorAll('.admin-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`tab-${target}`).classList.remove('hidden');
+        if (target === 'settings') {
+          document.getElementById('settings-pass-error').classList.add('hidden');
+          syncSettingsLockUI();
+          if (!isSettingsUnlocked) {
+            setTimeout(() => document.getElementById('settings-pass-input').focus(), 50);
+          }
+        }
+      });
+    });
+
+    // 13. Saqlangan so‘zlar Tab
+    function renderSavedTab() {
+      document.getElementById('nav-saved-count').textContent = savedWords.length;
+      document.getElementById('saved-badge').textContent = savedWords.length;
+      const list = document.getElementById('saved-list');
+      list.innerHTML = '';
+
+      if (savedWords.length === 0) {
+        list.innerHTML = `<div class="surface border border-theme rounded-2xl text-sm muted text-center py-10">${escapeHTML(t('savedEmpty'))}</div>`;
+        return;
+      }
+
+      savedWords.forEach(w => {
+        const info = aiCache[w];
+        const row = document.createElement('div');
+        row.className = 'surface border border-theme rounded-xl px-4 py-3.5 flex items-center justify-between gap-3 card-shadow';
+        row.innerHTML = `
+          <div class="min-w-0">
+            <span class="font-bold text-sm">${escapeHTML(w)}</span>
+            <span class="text-xs font-mono muted ml-2">${escapeHTML(info?.ipa || '')}</span>
+            <div class="text-xs accent-text font-medium mt-0.5">${escapeHTML(info?.uz || t('meaningMissing'))}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button data-spk type="button" title="${escapeHTML(t('popAudioTitle'))}" class="w-8 h-8 rounded-lg subtle flex items-center justify-center text-sm hover:opacity-80 transition">🔊</button>
+            <button data-rm type="button" class="text-xs font-semibold text-rose-500 hover:bg-rose-500/10 px-2.5 py-1.5 rounded-lg transition">${escapeHTML(t('deleteBtn'))}</button>
+          </div>
+        `;
+        row.querySelector('[data-spk]').addEventListener('click', (e) => speakWord(w, e.currentTarget));
+        row.querySelector('[data-rm]').addEventListener('click', () => {
+          savedWords = savedWords.filter(item => item !== w);
+          persist();
+          renderSavedTab();
+          refreshSavedHighlights();
+          showToast(t('toastRemoved'));
+        });
+        list.appendChild(row);
+      });
+    }
+
+    // 14. Admin Sub-Tab 1: Matnlar
+    function renderPassagesList() {
+      const list = document.getElementById('passages-list');
+      list.innerHTML = '';
+
+      if (passages.length === 0) {
+        list.innerHTML = `<div class="surface border border-theme rounded-2xl text-sm muted text-center py-8">${escapeHTML(t('passagesEmpty'))}</div>`;
+        return;
+      }
+
+      passages.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'surface border border-theme rounded-2xl p-4 flex items-start justify-between gap-4 card-shadow';
+        card.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 mb-1">
+              <strong class="text-sm truncate">${escapeHTML(p.title)}</strong>
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full subtle muted shrink-0">${escapeHTML(p.level)}</span>
+            </div>
+            <p class="text-xs muted line-clamp-2">${escapeHTML(p.content)}</p>
+          </div>
+          <button data-del type="button" class="text-xs font-semibold text-rose-500 hover:bg-rose-500/10 px-3 py-1.5 rounded-lg transition shrink-0">
+            ${escapeHTML(t('deleteBtn'))}
+          </button>
+        `;
+        card.querySelector('[data-del]').addEventListener('click', () => {
+          passages = passages.filter(x => x.id !== p.id);
+          if (currentPassageId === p.id) currentPassageId = passages[0]?.id || null;
+          persist();
+          renderPassagesList();
+          showToast(t('toastPassageDeleted'));
+        });
+        list.appendChild(card);
+      });
+    }
+
+    document.getElementById('add-passage-btn').addEventListener('click', () => {
+      const title = document.getElementById('new-title').value.trim();
+      const level = document.getElementById('new-level').value;
+      const content = document.getElementById('new-content').value.trim();
+      if (!title || !content) return showToast(t('toastPassageRequired'));
+
+      const id = 'p_' + Date.now();
+      passages.unshift({ id, title, level, content });
+      currentPassageId = id;
+      persist();
+      document.getElementById('new-title').value = '';
+      document.getElementById('new-content').value = '';
+      renderPassagesList();
+      showToast(t('toastPassageAdded'));
+    });
+
+    // 15. Admin Sub-Tab 2: Sozlamalar
+    function loadSettingsInputs() {
+      document.getElementById('gemini-key').value = localStorage.getItem(KEYS.geminiKey) || '';
+      document.getElementById('gemini-model').value = localStorage.getItem(KEYS.geminiModel) || DEFAULT_GEMINI_MODEL;
+      document.getElementById('groq-key').value = localStorage.getItem(KEYS.groqKey) || '';
+      document.getElementById('groq-voice').value = localStorage.getItem(KEYS.groqVoice) || 'troy';
+    }
+
+    document.getElementById('toggle-gemini-key').addEventListener('click', () => {
+      const input = document.getElementById('gemini-key');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    });
+
+    document.getElementById('toggle-groq-key').addEventListener('click', () => {
+      const input = document.getElementById('groq-key');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    });
+
+    document.getElementById('save-gemini-btn').addEventListener('click', () => {
+      const key = document.getElementById('gemini-key').value.trim();
+      const model = document.getElementById('gemini-model').value.trim() || DEFAULT_GEMINI_MODEL;
+      document.getElementById('gemini-model').value = model;
+      localStorage.setItem(KEYS.geminiKey, key);
+      localStorage.setItem(KEYS.geminiModel, model);
+      const status = document.getElementById('gemini-status');
+      status.textContent = t('toastSettingsSaved');
+      status.className = 'text-xs font-medium px-3.5 py-2.5 rounded-xl bg-emerald-500/10 text-emerald-600';
+      showToast(t('toastSaved'));
+    });
+
+    document.getElementById('test-gemini-btn').addEventListener('click', async () => {
+      const key = document.getElementById('gemini-key').value.trim();
+      const model = document.getElementById('gemini-model').value.trim() || DEFAULT_GEMINI_MODEL;
+      const status = document.getElementById('gemini-status');
+
+      document.getElementById('gemini-model').value = model;
+      localStorage.setItem(KEYS.geminiKey, key);
+      localStorage.setItem(KEYS.geminiModel, model);
+
+      if (!key) {
+        status.textContent = t('geminiStatusNoKey');
+        status.className = 'text-xs font-medium px-3.5 py-2.5 rounded-xl subtle muted';
+        return;
+      }
+
+      status.textContent = t('geminiStatusLoading');
+      status.className = 'text-xs font-medium px-3.5 py-2.5 rounded-xl subtle muted';
+
+      try {
+        const result = await fetchGeminiWordInfo('consistency', key, model);
+        aiCache['consistency'] = { uz: result.uz, ipa: result.ipa };
+        persist();
+        status.textContent = t('geminiStatusSuccess')('consistency', result.uz, result.ipa, result.usedModel);
+        status.className = 'text-xs font-medium px-3.5 py-2.5 rounded-xl bg-emerald-500/10 text-emerald-600';
+      } catch (err) {
+        status.textContent = t('geminiStatusError')(err.message);
+        status.className = 'text-xs font-medium px-3.5 py-2.5 rounded-xl bg-rose-500/10 text-rose-500';
+      }
+    });
+
+    document.getElementById('save-settings-btn').addEventListener('click', () => {
+      localStorage.setItem(KEYS.groqKey, document.getElementById('groq-key').value.trim());
+      localStorage.setItem(KEYS.groqVoice, document.getElementById('groq-voice').value);
+      const status = document.getElementById('groq-status');
+      status.textContent = t('toastSettingsSaved');
+      status.className = 'text-xs font-medium px-3.5 py-2.5 rounded-xl bg-emerald-500/10 text-emerald-600';
+      showToast(t('toastSaved'));
+    });
+
+    document.getElementById('test-voice-btn').addEventListener('click', async () => {
+      const key = document.getElementById('groq-key').value.trim();
+      const voice = document.getElementById('groq-voice').value;
+      const status = document.getElementById('groq-status');
+
+      localStorage.setItem(KEYS.groqKey, key);
+      localStorage.setItem(KEYS.groqVoice, voice);
+
+      if (!key) {
+        status.textContent = t('statusNoKey');
+        status.className = 'text-xs font-medium px-3.5 py-2.5 rounded-xl subtle muted';
+        speakWithWebSpeech('Hello, welcome to ReadFlow.');
+        return;
+      }
+
+      status.textContent = t('statusLoading');
+      status.className = 'text-xs font-medium px-3.5 py-2.5 rounded-xl subtle muted';
+
+      try {
+        const url = await fetchGroqTtsUrl('Hello, welcome to ReadFlow.', voice, key);
+        await playAudioUrl(url);
+        status.textContent = t('statusSuccess')(voice);
+        status.className = 'text-xs font-medium px-3.5 py-2.5 rounded-xl bg-emerald-500/10 text-emerald-600';
+      } catch (err) {
+        status.textContent = t('statusError')(err.message);
+        status.className = 'text-xs font-medium px-3.5 py-2.5 rounded-xl bg-rose-500/10 text-rose-500';
+        speakWithWebSpeech('Hello, welcome to ReadFlow.');
+      }
+    });
+
+    document.getElementById('clear-cache-btn').addEventListener('click', () => {
+      localStorage.removeItem(KEYS.aiCache);
+      aiCache = { ...DEFAULT_CACHE };
+      showToast(t('toastCacheCleared'));
+    });
+
+    // 16. Initialize App
+    applyTheme(theme);
+    applyFontSize();
+    loadSettingsInputs();
+    syncSettingsLockUI();
+    applyLanguage(lang);
+  </script>
+</body>
+</html>
